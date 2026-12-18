@@ -61,3 +61,50 @@ def Cp_statistics(filename:str,rec_length:float, T_model:float):
             
         }).round(4)
     return Cp_stats
+
+def coefficients(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float):
+    """
+    Returns the force coefficients and moment coefficients
+    wind_tunnel_data-filename of the wind tunnel data in csv format
+    tap_layout-tap layout filename
+    B, D, H = full-scale building dimensions (m)
+    """
+    raw_data = pd.read_csv(wind_tunnel_data).set_index("time_s")
+    taps = pd.read_csv(tap_layout).set_index("tap_id")
+
+    # Pressure -> Cp (divide by MEAN q_ref, not the instantaneous one)
+    q_ref = raw_data["q_ref_Pa"].mean()
+    cp = raw_data.drop(columns="q_ref_Pa") / q_ref  # (time x taps)
+    taps = taps.loc[cp.columns]    # make tap order identical
+
+    # Force per tap at EVERY time step (units: Cp * m^2, i.e. force / q) 
+    A = taps["trib_area_m2"]
+    fx = -cp * (taps["nx"] * A)      # column-wise multiplication
+    fy = -cp * (taps["ny"] * A)
+
+    # Sum over taps -> load time series
+    loads = pd.DataFrame({
+        "Fx": fx.sum(axis=1),
+        "Fy": fy.sum(axis=1),
+        "My":  (fx * taps["z_m"]).sum(axis=1),
+        "Mx": -(fy * taps["z_m"]).sum(axis=1),
+        "Mz":  (fy * taps["x_m"] - fx * taps["y_m"]).sum(axis=1),
+    })
+
+    # Non-dimensional coefficient time series 
+    coef = pd.DataFrame({
+        "C_Fx": loads["Fx"] / (B * H),
+        "C_Fy": loads["Fy"] / (D * H),
+        "C_My": loads["My"] / (B * H**2),
+        "C_Mx": loads["Mx"] / (D * H**2),
+        "C_Mz": loads["Mz"] / (B * D * H),
+    })
+
+    # Statistics of the coefficient time series 
+    summary = pd.DataFrame({
+        "mean": coef.mean(),
+        "rms":  coef.std(ddof=0),   # std of the fluctuation; always >= 0
+        "max":  coef.max(),
+        "min":  coef.min(),
+    }).round(4)
+    print(summary)
