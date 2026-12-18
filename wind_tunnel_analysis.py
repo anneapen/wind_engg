@@ -99,12 +99,38 @@ def coefficients(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float):
         "C_Mx": loads["Mx"] / (D * H**2),
         "C_Mz": loads["Mz"] / (B * D * H),
     })
+    # Peak coefficients 
+    fs, scale, U_m, U_fs = 256, 300, 10, 35      # sampling rate, length scale, model & full-scale speeds
+    lamT   = scale / (U_fs / U_m)                # time scale = 85.7
+    T_avg  = 600 / lamT                          # 10 min full scale -> 7.0 s in the model
+    blk_len = int(T_avg * fs)                    # samples per block = 1792
+    n_blk   = len(coef) // blk_len               # number of complete blocks = 4
+    dur     = len(coef) / fs                     # record length (s)
 
-    # Statistics of the coefficient time series 
-    summary = pd.DataFrame({
-        "mean": coef.mean(),
-        "rms":  coef.std(ddof=0),   # std of the fluctuation; always >= 0
-        "max":  coef.max(),
-        "min":  coef.min(),
+    # (a) Block maxima / minima
+    blocks = coef.iloc[:n_blk*blk_len].to_numpy().reshape(n_blk, blk_len, -1)
+    peak_max_block = pd.Series(blocks.max(axis=1).mean(axis=0), index=coef.columns)
+    peak_min_block = pd.Series(blocks.min(axis=1).mean(axis=0), index=coef.columns)
+
+    # (b) Gaussian peak factor (Davenport): mean ± g·σ
+    mean, sigma = coef.mean(), coef.std(ddof=0)
+    fl = coef - mean
+    nu = ((fl.shift(1) < 0) & (fl >= 0)).iloc[1:].sum() / dur    # zero up-crossing rate (Hz)
+    g  = np.sqrt(2*np.log(nu*T_avg)) + 0.5772/np.sqrt(2*np.log(nu*T_avg))
+
+    peaks = pd.DataFrame({
+        "mean": mean, "rms": sigma, "max": coef.max(), "min": coef.min(),
+        "peak_max_block": peak_max_block, "peak_min_block": peak_min_block,
+        "nu_Hz": nu, "g": g,
+        "peak_max_gauss": mean + g*sigma, "peak_min_gauss": mean - g*sigma,
     }).round(4)
-    print(summary)
+    print(peaks.to_string())
+
+    # # Statistics of the coefficient time series 
+    # summary = pd.DataFrame({
+    #     "mean": coef.mean(),
+    #     "rms":  coef.std(ddof=0),   # std of the fluctuation; always >= 0
+    #     "max":  coef.max(),
+    #     "min":  coef.min(),
+    # }).round(4)
+    # print(summary)
