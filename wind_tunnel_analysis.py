@@ -126,11 +126,4 @@ def coefficients(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float):
     }).round(4)
     print(peaks.to_string())
 
-    # # Statistics of the coefficient time series 
-    # summary = pd.DataFrame({
-    #     "mean": coef.mean(),
-    #     "rms":  coef.std(ddof=0),   # std of the fluctuation; always >= 0
-    #     "max":  coef.max(),
-    #     "min":  coef.min(),
-    # }).round(4)
-    # print(summary)
+    
