@@ -139,3 +139,34 @@ def coefficients(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float,rec
         "peak_max_gauss": peak_max_gauss, "peak_min_gauss": peak_min_gauss,
     }).round(4)
     print(coefficients.to_string())
+
+def storey_loads(wind_tunnel_data:str,tap_layout:str,Vh:float):
+    """
+    Returns the storey forces and shear forces
+    where:
+    wind_tunnel_data-filename of the wind tunnel data in csv format
+    tap_layout-tap layout filename
+    Vh-design wind speed,m/s(full scale)
+    """
+    
+    df = pd.read_csv(wind_tunnel_data).set_index("time_s")
+    df= df.drop(columns='q_ref_Pa').div(df['q_ref_Pa'], axis=0)
+    df_cp=df.copy()
+    taps_df = pd.read_csv(tap_layout).set_index("tap_id")
+    
+    A = taps_df["trib_area_m2"]
+    fx = -df_cp * (taps_df["nx"] * A)
+    
+    q_fs = 0.5 * 1.225 * Vh**2                     
+    storey_fx = fx.T.groupby(taps_df["level"]).sum().T * q_fs / 1000   # kN, columns = storey 1..10
+    shear = storey_fx.iloc[:, ::-1].cumsum(axis=1).iloc[:, ::-1]    # cumulative from roof down
+    
+    storey_loads = pd.DataFrame({
+        "Fx_mean_kN": storey_fx.mean(),
+        "Fx_rms_kN":  storey_fx.std(ddof=0),
+        "shear_mean_kN": shear.mean(),
+        "shear_rms_kN": shear.std(ddof=0), })
+    #Taking g=3.5
+    storey_loads["Fx_peak_kN"]  = storey_loads["Fx_mean_kN"] + 3.5 * storey_loads["Fx_rms_kN"]
+    storey_loads["shear_peak_kN"] = storey_loads["shear_mean_kN"] + 3.5 *storey_loads["shear_rms_kN"]
+    print(storey_loads.round(2))
