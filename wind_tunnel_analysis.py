@@ -3,7 +3,9 @@ import numpy as np
 
 def pressure_coefficient(filename:str):
     """
-    Returns the data frame of pressure coefficient from the wind tunnel pressure data
+    Returns the data frame of pressure coefficients 
+    where:
+    filename:wind tunnel pressure data file name with time (s),reference pressure,pressure values obtained for each tap
     """
     df=pd.read_csv(filename)
     df=df.set_index('time_s')
@@ -13,7 +15,12 @@ def pressure_coefficient(filename:str):
 
 def Cp_statistics(filename:str,rec_length:float, T_model:float):
     """
-    Returns the statistical values of pressure coefficient for the wind tunnel pressure data
+    Returns the statistical values of pressure coefficient 
+    where:
+    filename:wind tunnel pressure data file name with time (s),reference pressure,pressure values obtained for each tap
+    rec_length:how long the wind tunnel testing lasted (in seconds)
+    T_model:Model time in seconds(full scale time=model time*time ratio)
+            Time ratio=Length ratio/Velocity ratio
     """
     df_cp=pressure_coefficient(filename)
 
