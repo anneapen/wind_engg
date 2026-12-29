@@ -169,4 +169,4 @@ def storey_loads(wind_tunnel_data:str,tap_layout:str,Vh:float):
     #Taking g=3.5
     storey_loads["Fx_peak_kN"]  = storey_loads["Fx_mean_kN"] + 3.5 * storey_loads["Fx_rms_kN"]
     storey_loads["shear_peak_kN"] = storey_loads["shear_mean_kN"] + 3.5 *storey_loads["shear_rms_kN"]
-    print(storey_loads.round(2))
+    return storey_loads.round(2)

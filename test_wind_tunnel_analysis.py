@@ -38,3 +38,13 @@ def test_coefficients():
                         'peak_max_gauss'   : 1.3368,
                         'peak_min_gauss'   : 0.7138,})
     pd.testing.assert_series_equal(coeff_result.loc['C_Fx'].round(4),expected,check_names=False)
+
+def test_storey_loads():
+    storey_loads_result=wt_analysis.storey_loads("wind_tunnel_dataset.csv","tap_layout.csv",35)
+    expected=pd.Series({'Fx_mean_kN'        : 53.38,
+                        'Fx_rms_kN'          : 8.37,
+                        'shear_mean_kN'    : 807.77,
+                        'shear_rms_kN'      : 71.94,
+                        'Fx_peak_kN'        : 82.67,
+                        'shear_peak_kN'   : 1059.56,})
+    pd.testing.assert_series_equal(storey_loads_result.loc[1].round(2),expected,check_names=False)
