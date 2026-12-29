@@ -26,5 +26,15 @@ def test_Cp_statistics():
                             'Cp,block,min'  : -0.1338,})
     pd.testing.assert_series_equal(Cp_stats.loc['P001'].round(4),expected,check_names=False)
 
-# def test_coefficients():
-#     coeff=wt_analysis.coefficients("wind_tunnel_dataset.csv","tap_layout.csv",30,20,35,32,7)
+def test_coefficients():
+    coeff_result=wt_analysis.coefficients("wind_tunnel_dataset.csv","tap_layout.csv",30,20,35,32,7)
+    expected=pd.Series({'mean'              :1.0253,
+                        'rms'             : 0.0913,
+                        'max'              : 1.4097,
+                        'min'              : 0.6378,
+                        'peak_max_block'   : 1.3392,
+                        'peak_min_block'   : 0.7284,
+                        'g'                : 3.4110,
+                        'peak_max_gauss'   : 1.3368,
+                        'peak_min_gauss'   : 0.7138,})
+    pd.testing.assert_series_equal(coeff_result.loc['C_Fx'].round(4),expected,check_names=False)
