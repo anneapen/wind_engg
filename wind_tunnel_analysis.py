@@ -138,7 +138,7 @@ def coefficients(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float,rec
         "peak_max_block": block_max.mean(), "peak_min_block": block_min.mean(), "g": g,
         "peak_max_gauss": peak_max_gauss, "peak_min_gauss": peak_min_gauss,
     }).round(4)
-    print(coefficients.to_string())
+    return coefficients
 
 def storey_loads(wind_tunnel_data:str,tap_layout:str,Vh:float):
     """
