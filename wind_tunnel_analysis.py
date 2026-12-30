@@ -173,8 +173,15 @@ def storey_loads(wind_tunnel_data:str,tap_layout:str,Vh:float):
     storey_loads["shear_peak_kN"] = storey_loads["shear_mean_kN"] + 3.5 *storey_loads["shear_rms_kN"]
     return storey_loads.round(2)
 
-def welch_spectra(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float,rec_length:float,T_model:float,fs:float,nperseg:float):
+def welch_spectra(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float,fs:float,nperseg:float):
     """
+    Returns the welch sprectra for the wind tunnel data
+    where:
+    wind_tunnel_data-filename of the wind tunnel data in csv format
+        tap_layout-tap layout filename
+        B, D, H = full-scale building dimensions (m)
+        fs=sampling frequency (Hz)
+        npergeg=segment length
     """
     df=pd.read_csv(wind_tunnel_data)
     df=df.set_index('time_s')
@@ -204,6 +211,8 @@ def welch_spectra(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float,re
 
     x = coef["C_Fy"].values
     f, S = signal.welch(x - x.mean(), fs=fs,nperseg=nperseg)
+     #signal.welch() uses detrend='constant' by default, which removes the mean of each segment. 
+     # Therefore, explicitly subtracting the overall mean is generally unnecessary.
     plt.loglog(f[1:], S[1:])
     plt.xlabel("Frequency (Hz, model)"); plt.ylabel("PSD of C_Fy")
     plt.show()
