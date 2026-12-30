@@ -1,5 +1,7 @@
 import pandas as pd
 import numpy as np
+from scipy import signal
+import matplotlib.pyplot as plt
 
 def pressure_coefficient(filename:str):
     """
@@ -170,3 +172,38 @@ def storey_loads(wind_tunnel_data:str,tap_layout:str,Vh:float):
     storey_loads["Fx_peak_kN"]  = storey_loads["Fx_mean_kN"] + 3.5 * storey_loads["Fx_rms_kN"]
     storey_loads["shear_peak_kN"] = storey_loads["shear_mean_kN"] + 3.5 *storey_loads["shear_rms_kN"]
     return storey_loads.round(2)
+
+def welch_spectra(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float,rec_length:float,T_model:float,fs:float,nperseg:float):
+    """
+    """
+    df=pd.read_csv(wind_tunnel_data)
+    df=df.set_index('time_s')
+    df= df.drop(columns='q_ref_Pa').div(df['q_ref_Pa'], axis=0)
+    df_cp=df.copy()
+    
+    tap_layout_df=pd.read_csv(tap_layout)
+    taps_df=tap_layout_df.set_index('tap_id')
+    
+    A = taps_df["trib_area_m2"]
+    fx = -df_cp * (taps_df["nx"] * A)                       
+    fy = -df_cp * (taps_df["ny"] * A)
+    
+    loads = pd.DataFrame({
+        "Fx": fx.sum(axis=1),
+        "Fy": fy.sum(axis=1),
+        "My":  (fx * taps_df["z_m"]).sum(axis=1),
+        "Mx": -(fy * taps_df["z_m"]).sum(axis=1),
+        "Mz":  (fy * taps_df["x_m"] - fx * taps_df["y_m"]).sum(axis=1),})
+    
+    coef = pd.DataFrame({
+        "C_Fx": loads["Fx"] / (B * H),
+        "C_Fy": loads["Fy"] / (D * H),
+        "C_My": loads["My"] / (B * H**2),
+        "C_Mx": loads["Mx"] / (D * H**2),
+        "C_Mz": loads["Mz"] / (B * D * H)})
+
+    x = coef["C_Fy"].values
+    f, S = signal.welch(x - x.mean(), fs=fs,nperseg=nperseg)
+    plt.loglog(f[1:], S[1:])
+    plt.xlabel("Frequency (Hz, model)"); plt.ylabel("PSD of C_Fy")
+    plt.show()
