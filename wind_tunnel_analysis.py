@@ -211,8 +211,6 @@ def welch_spectra(wind_tunnel_data:str,tap_layout:str,B:float,D:float,H:float,fs
 
     x = coef["C_Fy"].values
     f, S = signal.welch(x - x.mean(), fs=fs,nperseg=nperseg)
-     #signal.welch() uses detrend='constant' by default, which removes the mean of each segment. 
-     # Therefore, explicitly subtracting the overall mean is generally unnecessary.
     plt.loglog(f[1:], S[1:])
     plt.xlabel("Frequency (Hz, model)"); plt.ylabel("PSD of C_Fy")
     plt.show()
